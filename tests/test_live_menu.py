@@ -212,6 +212,34 @@ class ZshInitPtyTests(unittest.TestCase):
         _drain(master, 0.3)
         self.assertEqual(capture_zsh_line(), "git checkout ")
 
+    def test_zsh_init_skips_complist_when_fzf_tab_complete_defined(self) -> None:
+        (self.home / ".zshrc").write_text(
+            f'bindkey -e\n'
+            f'PROMPT="ZREADY> "\n'
+            f'autoload -Uz compinit\n'
+            f'compinit -u -C -d "$ZDOTDIR/.zcompdump"\n'
+            f'fzf-tab-complete() {{ :; }}\n'
+            f'source "{INIT_ZSH}"\n'
+        )
+        env = {
+            **os.environ,
+            "HOME": str(self.home),
+            "ZDOTDIR": str(self.home),
+            "TERM": "xterm-256color",
+        }
+        master = _spawn_pty([shutil.which("zsh") or "zsh", "--no-globalrcs", "-i"], env, REPO, self)
+        read_until(master, b"ZREADY> ", timeout=8.0)
+        os.write(
+            master,
+            b'print -r -- "MENU_OPT=$([[ -o menu_complete ]] && echo on || echo off)"; '
+            b'zstyle -L ":completion:*" menu; '
+            b'printf "FT_SKIP_%s\\n" "OK"\r',
+        )
+        out = _ANSI_RE.sub("", read_until(master, b"FT_SKIP_OK", timeout=6.0).decode(errors="replace"))
+        self.assertIn("FT_SKIP_OK", out, out)
+        self.assertIn("MENU_OPT=off", out, out)
+        self.assertNotIn("menu select interactive", out, out)
+
 
 @unittest.skipUnless(
     shutil.which("bash") and shutil.which("carapace"),

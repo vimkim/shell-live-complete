@@ -6,7 +6,7 @@ case $- in
     *) return 0 ;;
 esac
 
-if ! (( $+functions[_fzf_tab_complete] )); then
+if ! (( $+functions[fzf-tab-complete] || $+functions[_fzf_tab_complete] )); then
     zmodload -i zsh/complist
     if [[ "${SHELL_LIVE_COMPLETE_MENU_COMPLETE:-1}" != "0" ]]; then
         setopt MENU_COMPLETE
