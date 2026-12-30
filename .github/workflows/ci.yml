@@ -1,0 +1,34 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install bash, zsh, fzf, carapace, and ble.sh
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bash zsh fzf gawk curl tar xz-utils
+          CARAPACE_VER=$(curl -fsSL https://api.github.com/repos/carapace-sh/carapace-bin/releases/latest | python3 -c 'import json,sys; print(json.load(sys.stdin)["tag_name"].lstrip("v"))')
+          curl -fsSL "https://github.com/carapace-sh/carapace-bin/releases/download/v${CARAPACE_VER}/carapace-bin_${CARAPACE_VER}_linux_amd64.tar.gz" \
+            | sudo tar -xz -C /usr/local/bin carapace
+          BLESH_URL=$(curl -fsSL https://api.github.com/repos/akinomyoga/ble.sh/releases/latest | python3 -c 'import json,sys; print(next(a["browser_download_url"] for a in json.load(sys.stdin)["assets"] if a["name"].endswith(".tar.xz")))')
+          curl -fsSL "$BLESH_URL" -o /tmp/blesh.tar.xz
+          mkdir -p "$HOME/.local/share" /tmp/blesh-unpack
+          tar -xJf /tmp/blesh.tar.xz -C /tmp/blesh-unpack
+          cp -r /tmp/blesh-unpack/ble-* "$HOME/.local/share/blesh"
+
+      - name: Syntax checks
+        run: |
+          bash -n bash/preinit.bash bash/carapace.bash bash/blesh-init.sh bash/carapace-fzf.sh bash/init.bash
+          zsh -n zsh/init.zsh
+
+      - name: Run unit and PTY test suite
+        run: python3 -m unittest discover -s tests -v
