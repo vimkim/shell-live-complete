@@ -1,0 +1,153 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "layout": { "mode": "auto" },
+  "meta": {
+    "title": "shell-live-complete Routing & Live Menu Flow",
+    "locale": "en",
+    "quality_profile": "showcase",
+    "output": "how-it-works.html",
+    "repository": {
+      "url": "https://github.com/vimkim/shell-live-complete",
+      "provider": "github",
+      "revision": "44dfe2379f81a2f95e73a1b445d1ca3ccf5c2adf"
+    }
+  },
+  "lanes": [
+    { "id": "init", "label": "Shell Entry" },
+    { "id": "live", "label": "Live Editline Menu" },
+    { "id": "fallback", "label": "Modal & Readline Fallback" }
+  ],
+  "phases": [
+    { "id": "setup", "label": "Detect Shell & Mode", "nodeIds": ["shell_entry", "zsh_init", "bash_preinit"] },
+    { "id": "complete", "label": "Resolve Candidates", "nodeIds": ["zsh_complist", "bash_ble", "bash_fzf"], "variant": "emphasis" },
+    { "id": "output", "label": "Apply to Editline", "nodeIds": ["compgen_fallback", "editline_ready"], "variant": "dashed" }
+  ],
+  "mainPath": ["shell_entry", "bash_preinit", "bash_ble", "editline_ready"],
+  "nodes": [
+    {
+      "id": "shell_entry",
+      "lane": "init",
+      "type": "frontend",
+      "label": "Interactive Tab",
+      "sublabel": "bash or zsh session",
+      "detail": "Checks interactive shell guards before loading completion hooks.",
+      "sources": [
+        { "path": "zsh/init.zsh", "line": 3, "end_line": 7 },
+        { "path": "bash/init.bash", "line": 4, "end_line": 8 }
+      ]
+    },
+    {
+      "id": "zsh_init",
+      "lane": "init",
+      "type": "backend",
+      "label": "Zsh Init",
+      "sublabel": "zmodload zsh/complist",
+      "detail": "Skips if fzf-tab is active; sets MENU_COMPLETE, group-order, and menuselect bindings.",
+      "sources": [
+        { "path": "zsh/init.zsh", "line": 9, "end_line": 31 }
+      ]
+    },
+    {
+      "id": "bash_preinit",
+      "lane": "init",
+      "type": "backend",
+      "label": "Bash Preinit",
+      "sublabel": "ble.sh + progcomp_alias",
+      "detail": "Loads minimal ble.sh with --noattach unless disabled, and enables progcomp_alias on Bash 5+.",
+      "sources": [
+        { "path": "bash/preinit.bash", "line": 14, "end_line": 36 }
+      ]
+    },
+    {
+      "id": "zsh_complist",
+      "lane": "live",
+      "type": "backend",
+      "label": "Zsh Interactive Menu",
+      "sublabel": "select + Carapace",
+      "detail": "Narrows Carapace candidates as you type while keeping the ZLE editline active.",
+      "sources": [
+        { "path": "zsh/init.zsh", "line": 14, "end_line": 37 }
+      ]
+    },
+    {
+      "id": "bash_ble",
+      "lane": "live",
+      "type": "backend",
+      "label": "Minimal ble.sh Menu",
+      "sublabel": "menu_filter + bash-ble",
+      "detail": "Uses complete_menu_filter=1 and complete_menu_style=desc with Carapace bash-ble.",
+      "sources": [
+        { "path": "bash/blesh-init.sh", "line": 10, "end_line": 27 },
+        { "path": "bash/carapace.bash", "line": 10, "end_line": 12 },
+        { "path": "bash/init.bash", "line": 30, "end_line": 31 }
+      ]
+    },
+    {
+      "id": "bash_fzf",
+      "lane": "fallback",
+      "type": "backend",
+      "label": "carapace-fzf-complete",
+      "sublabel": "export JSON + fzf",
+      "detail": "Expands Bash aliases, queries carapace export JSON, and opens an fzf popup with descriptions.",
+      "sources": [
+        { "path": "bash/carapace-fzf.sh", "line": 98, "end_line": 126 },
+        { "path": "bin/carapace-fzf-complete", "line": 430, "end_line": 465 }
+      ]
+    },
+    {
+      "id": "compgen_fallback",
+      "lane": "fallback",
+      "type": "messagebus",
+      "label": "MIT compgen Fallback",
+      "sublabel": "cd, files, word 0",
+      "detail": "When carapace-fzf-complete exits 10, delegates to fzf_bash_completion or built-in compgen + fzf.",
+      "sources": [
+        { "path": "bash/carapace-fzf.sh", "line": 128, "end_line": 134 },
+        { "path": "bash/carapace-fzf.sh", "line": 48, "end_line": 96 }
+      ]
+    },
+    {
+      "id": "editline_ready",
+      "lane": "live",
+      "type": "frontend",
+      "label": "Editline Updated",
+      "sublabel": "ready before Enter",
+      "detail": "Inserts the escaped match onto READLINE_LINE or ZLE BUFFER without auto-executing.",
+      "sources": [
+        { "path": "bin/carapace-fzf-complete", "line": 367, "end_line": 377 },
+        { "path": "bash/init.bash", "line": 14, "end_line": 22 }
+      ]
+    }
+  ],
+  "edges": [
+    { "id": "e1", "from": "shell_entry", "to": "zsh_init", "label": "zsh", "variant": "default" },
+    { "id": "e2", "from": "shell_entry", "to": "bash_preinit", "label": "bash", "variant": "emphasis" },
+    { "id": "e3", "from": "zsh_init", "to": "zsh_complist", "label": "complist", "variant": "default" },
+    { "id": "e4", "from": "bash_preinit", "to": "bash_ble", "label": "ble.sh found", "variant": "emphasis" },
+    { "id": "e5", "from": "bash_preinit", "to": "bash_fzf", "label": "no ble.sh / fzf mode", "variant": "dashed", "role": "branch" },
+    { "id": "e6", "from": "bash_fzf", "to": "compgen_fallback", "label": "exit 10", "variant": "dashed", "role": "branch" },
+    { "id": "e7", "from": "zsh_complist", "to": "editline_ready", "variant": "default" },
+    { "id": "e8", "from": "bash_ble", "to": "editline_ready", "variant": "emphasis" },
+    { "id": "e9", "from": "bash_fzf", "to": "editline_ready", "label": "exit 0", "variant": "default", "role": "return" },
+    { "id": "e10", "from": "compgen_fallback", "to": "editline_ready", "variant": "dashed", "role": "return" }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Live vs Modal Behavior",
+      "items": [
+        "Zsh complist and Bash ble.sh keep editline active while filtering",
+        "Bash fzf mode reads Readline buffer and restores it on Tab exit"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Clean Fallbacks",
+      "items": [
+        "Exit 10 hands word-0, variables, and non-Carapace tools to compgen",
+        "Missing fzf keeps single-Tab Readline menu-complete active"
+      ]
+    }
+  ]
+}

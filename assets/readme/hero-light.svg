@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" width="1200" height="320" role="img" aria-labelledby="hero-title hero-desc">
+  <title id="hero-title">shell-live-complete — Live-filtering Carapace completion for Bash and Zsh</title>
+  <desc id="hero-desc">Editorial light theme banner showing shell-live-complete title on the left and a live-filtering git checkout menu motif on the right.</desc>
+
+  <rect x="1" y="1" width="1198" height="318" rx="12" fill="#ffffff" stroke="#e2e8f0" stroke-width="1"/>
+
+  <rect x="44" y="54" width="6" height="26" rx="2" fill="#0f766e"/>
+  <text x="60" y="74" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, sans-serif" font-size="18" font-weight="600" letter-spacing="1.2" fill="#64748b">SHELL COMPLETION TOOLKIT</text>
+
+  <text x="44" y="142" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, sans-serif" font-size="48" font-weight="700" fill="#0f172a">shell-live-complete</text>
+
+  <text x="44" y="190" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, sans-serif" font-size="22" font-weight="400" fill="#334155">Live-filtering Carapace completion menus</text>
+  <text x="44" y="220" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, sans-serif" font-size="22" font-weight="400" fill="#334155">with active editlines in Bash and Zsh.</text>
+
+  <text x="44" y="270" font-family="ui-monospace, SFMono-Regular, &quot;SF Mono&quot;, Menlo, monospace" font-size="18" fill="#64748b">zsh/complist · minimal ble.sh · fzf fallback</text>
+
+  <rect x="636" y="40" width="524" height="240" rx="6" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1"/>
+
+  <text x="660" y="80" font-family="ui-monospace, SFMono-Regular, &quot;SF Mono&quot;, Menlo, monospace" font-size="19" font-weight="600" fill="#0f766e">&gt;</text>
+  <text x="684" y="80" font-family="ui-monospace, SFMono-Regular, &quot;SF Mono&quot;, Menlo, monospace" font-size="19" fill="#0f172a">git checkout </text>
+  <text x="836" y="80" font-family="ui-monospace, SFMono-Regular, &quot;SF Mono&quot;, Menlo, monospace" font-size="19" font-weight="700" fill="#0f766e">live</text>
+  <rect x="884" y="61" width="10" height="23" fill="#0f766e"/>
+
+  <line x1="652" y1="100" x2="1144" y2="100" stroke="#e2e8f0" stroke-width="1"/>
+
+  <rect x="652" y="114" width="492" height="72" rx="4" fill="#ffffff" stroke="#e2e8f0" stroke-width="1"/>
+  <rect x="652" y="114" width="4" height="72" rx="2" fill="#0f766e"/>
+  <text x="670" y="143" font-family="ui-monospace, SFMono-Regular, &quot;SF Mono&quot;, Menlo, monospace" font-size="19" font-weight="700" fill="#0f172a">feat/live-filter</text>
+  <text x="670" y="172" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, sans-serif" font-size="18" fill="#64748b">Filter menu while keeping editline</text>
+
+  <text x="670" y="220" font-family="ui-monospace, SFMono-Regular, &quot;SF Mono&quot;, Menlo, monospace" font-size="18" fill="#334155">fix/alias-expansion</text>
+  <text x="670" y="248" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, sans-serif" font-size="18" fill="#64748b">Expand bash aliases via progcomp_alias</text>
+</svg>
