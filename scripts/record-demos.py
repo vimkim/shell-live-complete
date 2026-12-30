@@ -196,7 +196,7 @@ def main() -> int:
             'bindkey -e\n'
             'PROMPT="%F{cyan}demo%f %F{magenta}main%f %F{green}❯%f "\n'
             'autoload -Uz compinit\n'
-            'compinit -C -d "$ZDOTDIR/.zcompdump"\n'
+            'compinit -u -C -d "$ZDOTDIR/.zcompdump"\n'
             f'source "{REPO / "zsh/init.zsh"}"\n'
         )
         zsh_steps: list[tuple[str, float]] = [
@@ -211,7 +211,7 @@ def main() -> int:
         ]
         zsh_cast = root / "zsh.cast"
         _record_pty_cast(
-            [shutil.which("zsh") or "zsh", "-i"],
+            [shutil.which("zsh") or "zsh", "--no-globalrcs", "-i"],
             {**os.environ, "HOME": str(home), "ZDOTDIR": str(home), "TERM": "xterm-256color"},
             zsh_repo,
             "❯".encode("utf-8"),

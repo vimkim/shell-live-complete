@@ -137,7 +137,7 @@ class ZshInitPtyTests(unittest.TestCase):
             f'bindkey -e\n'
             f'PROMPT="ZREADY> "\n'
             f'autoload -Uz compinit\n'
-            f'compinit -C -d "$ZDOTDIR/.zcompdump"\n'
+            f'compinit -u -C -d "$ZDOTDIR/.zcompdump"\n'
             f'source "{INIT_ZSH}"\n'
         )
 
@@ -148,8 +148,9 @@ class ZshInitPtyTests(unittest.TestCase):
             "ZDOTDIR": str(self.home),
             "TERM": "xterm-256color",
         }
-        master = _spawn_pty([shutil.which("zsh") or "zsh", "-i"], env, REPO, self)
-        read_until(master, b"ZREADY> ", timeout=8.0)
+        master = _spawn_pty([shutil.which("zsh") or "zsh", "--no-globalrcs", "-i"], env, REPO, self)
+        startup = read_until(master, b"ZREADY> ", timeout=8.0)
+        self.assertIn(b"ZREADY> ", startup, startup.decode(errors="replace"))
 
         def capture_zsh_line() -> str:
             os.write(master, b"\x01printf '%s=[%s]_%s\\n' 'ZLINE' '\x05' 'ZDONE'\r")
