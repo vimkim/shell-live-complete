@@ -236,18 +236,15 @@ class BashInitPtyTests(unittest.TestCase):
         (self.work / "README.md").write_text("hi\n")
         subprocess.run(["git", "add", "README.md"], cwd=self.work, check=True)
         subprocess.run(["git", "commit", "-m", "init"], cwd=self.work, check=True, stdout=subprocess.DEVNULL)
+        (self.work / "build_debug").mkdir()
+        (self.work / "build_release").mkdir()
+        (self.work / "build_notes.txt").write_text("notes\n")
+        (self.work / "sub dir").mkdir()
+        (self.work / "sub dir" / "nested_file.txt").write_text("nested\n")
 
-    @unittest.skipUnless(BLESH_PATH is not None, "requires ble.sh")
-    def test_bash_blesh_live_menu_filter_and_alias_expansion(self) -> None:
-        assert BLESH_PATH is not None
+    def _spawn_bash_with_rc(self, prompt: str, body: str, timeout: float = 10.0) -> int:
         bashrc = self.home / ".bashrc"
-        bashrc.write_text(
-            f'PS1="BREADY> "\n'
-            f'export SHELL_LIVE_COMPLETE_BLESH="{BLESH_PATH}"\n'
-            f'source "{PREINIT_BASH}"\n'
-            f'alias gco="git checkout"\n'
-            f'source "{INIT_BASH}"\n'
-        )
+        bashrc.write_text(f'PS1="{prompt}"\n{body}')
         env = {
             **os.environ,
             "HOME": str(self.home),
@@ -259,8 +256,22 @@ class BashInitPtyTests(unittest.TestCase):
             self.work,
             self,
         )
-        read_until(master, b"BREADY> ", timeout=10.0)
-        _drain(master, 0.3)
+        read_until(master, prompt.encode(), timeout=timeout)
+        _drain(master, 0.25)
+        return master
+
+    @unittest.skipUnless(BLESH_PATH is not None, "requires ble.sh")
+    def test_bash_blesh_live_menu_filter_and_alias_expansion(self) -> None:
+        assert BLESH_PATH is not None
+        master = self._spawn_bash_with_rc(
+            "BREADY> ",
+            (
+                f'export SHELL_LIVE_COMPLETE_BLESH="{BLESH_PATH}"\n'
+                f'source "{PREINIT_BASH}"\n'
+                f'alias gco="git checkout"\n'
+                f'source "{INIT_BASH}"\n'
+            ),
+        )
 
         os.write(master, b'bleopt highlight_syntax complete_menu_filter; complete -p git; printf "BC_%s\\n" "OK"\r')
         probe = _ANSI_RE.sub("", read_until(master, b"BC_OK", timeout=8.0).decode(errors="replace"))
@@ -291,26 +302,45 @@ class BashInitPtyTests(unittest.TestCase):
         alias_out = _ANSI_RE.sub("", read_until(master, b"init", timeout=8.0).decode(errors="replace"))
         self.assertIn("main", alias_out, alias_out)
 
+    @unittest.skipUnless(BLESH_PATH is not None, "requires ble.sh")
+    def test_bash_blesh_path_qualified_command_and_file_fallback(self) -> None:
+        assert BLESH_PATH is not None
+        master = self._spawn_bash_with_rc(
+            "BREADY> ",
+            (
+                f'export SHELL_LIVE_COMPLETE_BLESH="{BLESH_PATH}"\n'
+                f'source "{PREINIT_BASH}"\n'
+                f'source "{INIT_BASH}"\n'
+            ),
+        )
+
+        for cmd, expected in (
+            (b"/bin/rm -rf build_", ("build_debug/", "build_notes.txt", "build_release/")),
+            (b"echo hi && /bin/rm -rf build_", ("build_debug/", "build_notes.txt", "build_release/")),
+            (b"bash foo.sh build_", ("build_debug", "build_notes.txt", "build_release")),
+            (b"rm -rf -- build_", ("build_debug", "build_notes.txt", "build_release")),
+        ):
+            with self.subTest(cmd=cmd.decode()):
+                os.write(master, cmd)
+                _drain(master, 0.2)
+                os.write(master, b"\t")
+                raw = read_until(master, b"build_release", timeout=8.0) + _drain(master, 0.25)
+                out = _ANSI_RE.sub("", raw.decode(errors="replace"))
+                for token in expected:
+                    self.assertIn(token, out, out)
+                os.write(master, b"\x03")
+                _drain(master, 0.25)
+
     def test_bash_readline_mode_lists_carapace_on_first_tab(self) -> None:
-        bashrc = self.home / ".bashrc"
-        bashrc.write_text(
-            f'PS1="RREADY> "\n'
-            f'export SHELL_LIVE_COMPLETE_MODE=readline\n'
-            f'source "{PREINIT_BASH}"\n'
-            f'source "{INIT_BASH}"\n'
+        master = self._spawn_bash_with_rc(
+            "RREADY> ",
+            (
+                f'export SHELL_LIVE_COMPLETE_MODE=readline\n'
+                f'source "{PREINIT_BASH}"\n'
+                f'source "{INIT_BASH}"\n'
+            ),
+            timeout=8.0,
         )
-        env = {
-            **os.environ,
-            "HOME": str(self.home),
-            "TERM": "xterm-256color",
-        }
-        master = _spawn_pty(
-            [shutil.which("bash") or "bash", "--noprofile", "--rcfile", str(bashrc), "-i"],
-            env,
-            self.work,
-            self,
-        )
-        read_until(master, b"RREADY> ", timeout=8.0)
 
         os.write(master, b"git che")
         read_until(master, b"git che", timeout=5.0)
@@ -318,6 +348,35 @@ class BashInitPtyTests(unittest.TestCase):
         first_tab = _ANSI_RE.sub("", read_until(master, b"git che", timeout=8.0).decode(errors="replace"))
         self.assertIn("checkout", first_tab, first_tab)
         self.assertIn("check-attr", first_tab, first_tab)
+
+    def test_bash_readline_path_qualified_command_and_file_fallback(self) -> None:
+        master = self._spawn_bash_with_rc(
+            "RREADY> ",
+            (
+                f'export SHELL_LIVE_COMPLETE_MODE=readline\n'
+                f'source "{PREINIT_BASH}"\n'
+                f'source "{INIT_BASH}"\n'
+            ),
+            timeout=8.0,
+        )
+
+        for cmd in (b"/bin/rm -rf build_", b"bash foo.sh build_"):
+            with self.subTest(cmd=cmd.decode()):
+                os.write(master, cmd)
+                read_until(master, cmd, timeout=5.0)
+                os.write(master, b"\t")
+                raw = read_until(master, b"build_release/", timeout=8.0) + _drain(master, 0.2)
+                out = _ANSI_RE.sub("", raw.decode(errors="replace"))
+                for token in ("build_debug/", "build_notes.txt", "build_release/"):
+                    self.assertIn(token, out, out)
+                os.write(master, b"\x03")
+                _drain(master, 0.2)
+
+        os.write(master, b"bash foo.sh sub")
+        read_until(master, b"bash foo.sh sub", timeout=5.0)
+        os.write(master, b"\t")
+        escaped_out = _ANSI_RE.sub("", read_until(master, b"\\ dir/", timeout=8.0).decode(errors="replace"))
+        self.assertIn("\\ dir/", escaped_out, escaped_out)
 
 
 if __name__ == "__main__":

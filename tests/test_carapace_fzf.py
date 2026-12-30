@@ -141,10 +141,27 @@ class CarapaceFzfCompleteUnitTests(unittest.TestCase):
         self.assertEqual(point3, 10)
 
     def test_complete_line_fallback_and_messages_behavior(self) -> None:
-        ctx = cfc.ParsedContext(carapace_cmds={"git", "just"}, aliases={"gco": "git checkout"})
+        ctx = cfc.ParsedContext(carapace_cmds={"git", "just", "rm"}, aliases={"gco": "git checkout"})
         self.assertEqual(cfc.complete_line("gi", 2, ctx)[0], cfc.FALLBACK_EXIT_CODE)
         self.assertEqual(cfc.complete_line("git $HO", 7, ctx)[0], cfc.FALLBACK_EXIT_CODE)
         self.assertEqual(cfc.complete_line("wt ", 3, ctx)[0], cfc.FALLBACK_EXIT_CODE)
+
+        queried: list[tuple[str, list[str]]] = []
+
+        def fake_rm_query(cmd: str, argv: list[str]) -> dict:
+            queried.append((cmd, argv))
+            return {"values": [{"value": "build_debug/"}], "messages": [], "nospace": "/"}
+
+        rm_code, rm_rep = cfc.complete_line(
+            "/bin/rm -rf build_",
+            18,
+            ctx,
+            querier=fake_rm_query,
+        )
+        self.assertEqual(rm_code, 0)
+        self.assertEqual(rm_rep, (24, "/bin/rm -rf build_debug/"))
+        self.assertEqual(queried, [("rm", ["rm", "-rf", "build_"])])
+
         code, rep = cfc.complete_line(
             "git zzz",
             7,
